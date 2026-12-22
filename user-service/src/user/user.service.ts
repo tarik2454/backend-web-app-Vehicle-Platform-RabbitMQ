@@ -3,7 +3,7 @@ import { db } from '../db';
 import { users } from '../db/schema';
 import { eq } from 'drizzle-orm';
 import { CreateUserDto, User } from './dto';
-import { publishUserCreated } from 'src/rabbit/producer';
+import { publishUserCreated } from '../rabbit/producer';
 
 @Injectable()
 export class UserService {
