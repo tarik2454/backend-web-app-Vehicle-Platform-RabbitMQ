@@ -4,7 +4,7 @@ set -e
 cd vehicle-service
 
 echo "🚗 Vehicle service: 🔍 running lint-staged..."
-npx lint-staged
+npx lint-staged --cwd .
 
 echo "🚗 Vehicle service: 🧠 running build..."
 npm run build

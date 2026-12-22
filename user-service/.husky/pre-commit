@@ -4,7 +4,7 @@ set -e
 cd user-service
 
 echo "👤 User service: 🔍 running lint-staged..."
-npx lint-staged
+npx lint-staged --cwd .
 
 echo "👤 User service: 🧠 running build..."
 npm run build
