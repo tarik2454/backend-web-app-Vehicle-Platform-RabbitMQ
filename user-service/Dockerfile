@@ -1,22 +1,15 @@
-FROM node:20-alpine
-
+FROM node:22-alpine AS development
 WORKDIR /app
-
-# Устанавливаем postgresql-client для pg_isready и очищаем кэш apk
-RUN apk add --no-cache postgresql-client bash && rm -rf /var/cache/apk/*
-
 COPY package*.json ./
-RUN npm ci --legacy-peer-deps --no-audit --no-fund && npm cache clean --force
-
-COPY tsconfig.json ./
-COPY src ./src
-COPY drizzle.config.ts ./
+RUN HUSKY=0 npm ci --include=dev --legacy-peer-deps --no-audit --no-fund
+COPY tsconfig*.json nest-cli.json drizzle.config.ts ./
 COPY drizzle ./drizzle
+COPY src ./src
+
+FROM development AS production
+RUN npm run build
 COPY entrypoint.sh ./
-RUN chmod +x entrypoint.sh
-
-# RUN npm run build
-
+ENV NODE_ENV=production
+USER node
 EXPOSE 4001
-CMD ["./entrypoint.sh"]
-
+CMD ["sh", "./entrypoint.sh"]
