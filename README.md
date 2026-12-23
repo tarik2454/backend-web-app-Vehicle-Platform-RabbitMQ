@@ -125,7 +125,7 @@ service selected by the [change detector](scripts/changed-apps.sh).
 | [user-service/](user-service/README.md)            | User API, user migrations and RabbitMQ publisher         |
 | [vehicle-service/](vehicle-service/README.md)      | Vehicle API, vehicle migrations and RabbitMQ consumer    |
 | [docker-compose.yml](docker-compose.yml)           | Local services, databases, broker and persistent volumes |
-| [scripts/changed-apps.sh](scripts/changed-apps.sh) | Service selection for local checks                       |
+| [scripts/changed-apps.sh](scripts/changed-apps.sh) | Service selection for pre-commit and PR checks           |
 
 Each service owns its package manifest, lockfile, Dockerfile and development
 tools. Run npm commands from the corresponding service directory.
@@ -133,9 +133,15 @@ tools. Run npm commands from the corresponding service directory.
 ## Deployment
 
 The [user CI](.github/workflows/ci-user-service.yml) and
-[vehicle CI](.github/workflows/ci-vehicle-service.yml) workflows check both services
-on pull requests into `stage` or `prod`. Pushes to `stage` check affected services.
-You can also run each workflow manually.
+[vehicle CI](.github/workflows/ci-vehicle-service.yml) workflows report both
+required statuses on pull requests into `stage` or `prod`. Each compares the
+proposed merge with the target branch. Only affected services install Node.js
+and dependencies, run Prettier and ESLint, and build.
+
+A service directory or its own CI workflow selects that service. Changes to
+`.husky/`, `scripts/changed-apps.sh` or `.github/workflows/cd.yml` select both.
+A root README change alone skips both builds. Pushes to `stage` use the same
+path filters. A manual run always checks the selected service.
 
 On a push to `prod`, [CD](.github/workflows/cd.yml) checks each changed service
 and deploys it independently to Railway. Changes inside a service directory
