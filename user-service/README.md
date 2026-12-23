@@ -1,98 +1,82 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Vehicle Platform user service
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+This NestJS API manages users for the Vehicle Platform dashboard. It stores
+users in `users_db` and publishes a RabbitMQ event after each successful insert.
+The [vehicle service](../vehicle-service/README.md) uses that event to create
+the user's first vehicle.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Quick start
 
-## Description
+**Requirements** — Docker with the Compose plugin and curl. From the
+[backend repository root](../README.md#quick-start), start both APIs so the
+vehicle service can receive the first event.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ npm install
+```sh
+docker compose up --build -d
+docker compose logs vehicle-service
+curl -fsS http://localhost:4001/users
 ```
 
-## Compile and run the project
+Wait for the `user.created` subscription before creating a user. The GET request
+returns a JSON array, initially `[]` on an empty database. For development with
+`npm run dev`, follow the [local Node.js setup](../README.md#run-the-applications-outside-docker)
+and check the [environment example](.env.example).
 
-```bash
-# development
-$ npm run start
+## Usage
 
-# watch mode
-$ npm run start:dev
+Create a user with a unique email address. The optional name must contain at
+least two characters when supplied.
 
-# production mode
-$ npm run start:prod
+```sh
+curl -fsS -X POST http://localhost:4001/users \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"sam.lee@example.com","name":"Sam Lee"}'
 ```
 
-## Run tests
+The response includes `id`, `email`, `name` and `createdAt`. The publisher sends
+the new user's ID and email to the `user.events` exchange under `user.created`.
+For example, a user with ID 42 produces this message.
 
-```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+```json
+{
+  "type": "USER_CREATED",
+  "data": { "id": 42, "email": "sam.lee@example.com" }
+}
 ```
+
+Use `GET /users/:id` to read a user, `PUT /users/:id` to update their name or
+email and `DELETE /users/:id` to remove them. Only creation publishes this event.
+
+## Checks
+
+From `user-service/` with Node.js 22.22.1 or later and npm, run the
+[user CI](../.github/workflows/ci-user-service.yml) checks.
+
+```sh
+npm ci
+npx prettier --check "src/**/*.ts"
+npx eslint "{src,apps,libs,test}/**/*.ts"
+npm run build
+```
+
+For a manual check, follow the [event walkthrough](../README.md#follow-a-user-creation-event).
+A saved user alone does not confirm delivery. Look for a vehicle with the matching `userId`.
+
+## Project structure
+
+| Path                                             | Responsibility                                    |
+| ------------------------------------------------ | ------------------------------------------------- |
+| [src/user/](src/user/)                           | HTTP routes, input validation and user operations |
+| [src/db/schema.ts](src/db/schema.ts)             | User table and unique email constraint            |
+| [drizzle/](drizzle/)                             | Database migrations                               |
+| [src/rabbit/producer.ts](src/rabbit/producer.ts) | Event payload and RabbitMQ publication            |
 
 ## Deployment
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+The [CD workflow](../.github/workflows/cd.yml) deploys changes in `user-service/`
+to Railway from `prod` after CI passes. The [entrypoint](entrypoint.sh) applies
+migrations before starting the API. See the [Railway setup](../docs/DEPLOYMENT.md#railway).
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Documentation and support
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+[Delivery limitations](../docs/DEPLOYMENT.md#delivery-limitations) · [Roadmap](../docs/ROADMAP.md) · [Report an issue](https://github.com/tarik2454/backend-web-app-Vehicle-Platform-RabbitMQ/issues)
