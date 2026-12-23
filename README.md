@@ -149,7 +149,7 @@ ESLint and Prettier configuration. Run npm commands inside the relevant applicat
 
 ## Deployment
 
-[Open the demo](https://vehicle-platform-rabbitmq.vercel.app/users).
+[Open the demo](https://web-app-vehicle-platform-rabbitmq.vercel.app/users).
 Use synthetic data only. The demo APIs allow public reads and writes.
 
 The [deployment guide](docs/DEPLOYMENT.md) covers both Railway APIs, private RabbitMQ and separate Neon databases. Review the
