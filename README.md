@@ -4,7 +4,7 @@ Two NestJS services coordinate through RabbitMQ while
 each owns a separate PostgreSQL database. Creating a user triggers the creation of a
 first vehicle without a direct HTTP call between the services.
 
-[Frontend repository](https://github.com/tarik2454/test-task-Vehicle-Platform-RabbitMQ) · [Quick start](#quick-start) · [Usage](#usage) · [Checks](#checks) · [Roadmap](docs/ROADMAP.md)
+[Frontend repository](https://github.com/tarik2454/web-app-Vehicle-Platform-RabbitMQ) · [Quick start](#quick-start) · [Usage](#usage) · [Checks](#checks) · [Roadmap](docs/ROADMAP.md)
 
 ## Quick start
 
