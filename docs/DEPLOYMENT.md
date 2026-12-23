@@ -1,6 +1,6 @@
 # Vehicle Platform backend on Railway
 
-[Frontend](https://vehicle-platform-rabbitmq.vercel.app/users) · [User API](https://user-service-production-06e65740.up.railway.app/users) · [Vehicle API](https://vehicle-service-production-abb77acb.up.railway.app/vehicles)
+[Frontend](https://web-app-vehicle-platform-rabbitmq.vercel.app/users) · [User API](https://user-service-production-06e65740.up.railway.app/users) · [Vehicle API](https://vehicle-service-production-abb77acb.up.railway.app/vehicles)
 
 > **Use synthetic data only.** The demo APIs allow unauthenticated reads
 > and writes from any origin. RabbitMQ event logs include email addresses.
