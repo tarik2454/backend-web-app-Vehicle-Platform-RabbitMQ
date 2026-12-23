@@ -36,8 +36,24 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          # Include the PR merge commit's first parent (the target branch).
+          fetch-depth: 2
+          persist-credentials: false
+
+      # Both status checks are required, even when only one service changed.
+      - name: Detect affected services
+        id: changes
+        if: github.event_name == 'pull_request'
+        working-directory: .
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          sh scripts/changed-apps.sh "$BASE_SHA" "$GITHUB_SHA" | sed 's/$/=true/' >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
+        if: &run-checks github.event_name != 'pull_request' || steps.changes.outputs.vehicle-service == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -45,13 +61,17 @@ jobs:
           cache-dependency-path: vehicle-service/package-lock.json
 
       - name: Install dependencies
+        if: *run-checks
         run: npm ci
 
       - name: Check formatting
+        if: *run-checks
         run: npx prettier --check "src/**/*.ts"
 
       - name: Lint
+        if: *run-checks
         run: npx eslint "{src,apps,libs,test}/**/*.ts"
 
       - name: Build
+        if: *run-checks
         run: npm run build

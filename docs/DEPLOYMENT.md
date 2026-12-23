@@ -66,6 +66,9 @@ until they wake, and AMQP traffic can keep the containers active.
 
 ## Verify the demo
 
+These checks are manual. The CD workflow does not send HTTP requests or
+verify RabbitMQ event delivery after deployment.
+
 Check both API domains using `GET /users` and `GET /vehicles`. Create a
 synthetic user via the user API and check for a matching default vehicle.
 Follow the producer and consumer logs for publication, receipt, insertion
