@@ -1,4 +1,4 @@
-name: Vehicle service CI
+name: User service CI
 
 on:
   pull_request:
@@ -6,9 +6,9 @@ on:
   push:
     branches: [stage]
     paths:
-      - 'vehicle-service/**'
-      - '.github/workflows/vehicle-service-ci.yml'
-      - '.github/workflows/deploy.yml'
+      - 'user-service/**'
+      - '.github/workflows/ci-user-service.yml'
+      - '.github/workflows/cd.yml'
       - '.husky/**'
       - 'scripts/changed-apps.sh'
   workflow_call:
@@ -18,20 +18,20 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-vehicle-service-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-user-service-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/prod' }}
 
 env:
   HUSKY: 0
 
 jobs:
-  vehicle-service:
-    name: Vehicle service
+  user-service:
+    name: User service
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: vehicle-service
+        working-directory: user-service
 
     steps:
       - name: Checkout repository
@@ -42,7 +42,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: vehicle-service/package-lock.json
+          cache-dependency-path: user-service/package-lock.json
 
       - name: Install dependencies
         run: npm ci
