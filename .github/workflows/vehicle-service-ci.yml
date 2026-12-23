@@ -1,0 +1,57 @@
+name: Vehicle service CI
+
+on:
+  pull_request:
+    branches: [stage, prod]
+  push:
+    branches: [stage]
+    paths:
+      - 'vehicle-service/**'
+      - '.github/workflows/vehicle-service-ci.yml'
+      - '.github/workflows/deploy.yml'
+      - '.husky/**'
+      - 'scripts/changed-apps.sh'
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-vehicle-service-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/prod' }}
+
+env:
+  HUSKY: 0
+
+jobs:
+  vehicle-service:
+    name: Vehicle service
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: vehicle-service
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vehicle-service/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npx prettier --check "src/**/*.ts"
+
+      - name: Lint
+        run: npx eslint "{src,apps,libs,test}/**/*.ts"
+
+      - name: Build
+        run: npm run build

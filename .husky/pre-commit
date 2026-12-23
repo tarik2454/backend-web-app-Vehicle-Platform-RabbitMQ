@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+apps=$(sh scripts/changed-apps.sh --cached)
+for app in $apps; do
+  echo "[$app] Running checks..."
+  sh "$app/.husky/pre-commit"
+done

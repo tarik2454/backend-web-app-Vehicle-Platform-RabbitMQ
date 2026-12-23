@@ -1,0 +1,92 @@
+name: Deploy changed services
+
+on:
+  push:
+    branches: [prod]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      user-service: ${{ steps.diff.outputs.user-service }}
+      vehicle-service: ${{ steps.diff.outputs.vehicle-service }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        name: Compare both ends of the push
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$BEFORE" == 0000000000000000000000000000000000000000 ]]; then
+            BEFORE=$(git hash-object -t tree /dev/null)
+          fi
+          for app in user-service vehicle-service; do
+            if git diff --quiet --no-renames "$BEFORE" "$GITHUB_SHA" -- "$app/"; then
+              continue
+            else
+              status=$?
+              [[ "$status" == 1 ]] || exit "$status"
+              echo "$app=true" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
+  user-service:
+    needs: changes
+    if: needs.changes.outputs.user-service == 'true'
+    uses: ./.github/workflows/user-service-ci.yml
+
+  vehicle-service:
+    needs: changes
+    if: needs.changes.outputs.vehicle-service == 'true'
+    uses: ./.github/workflows/vehicle-service-ci.yml
+
+  deploy-user-service:
+    needs: user-service
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    concurrency: release-user-service
+    env:
+      APP: user-service
+    steps: &railway-steps
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: ${{ env.APP }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install Railway CLI
+        run: npm install --global @railway/cli@5.91.2
+      - name: Deploy API and wait for startup
+        env:
+          RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          : "${RAILWAY_PROJECT_ID:?Missing project}" "${RAILWAY_TOKEN:?Missing token}"
+          case "$APP" in
+            user-service|vehicle-service) ;;
+            *) exit 1 ;;
+          esac
+          railway up "$APP" --path-as-root --ci --message "$GITHUB_SHA" \
+            --project "$RAILWAY_PROJECT_ID" --environment production --service "$APP"
+
+  deploy-vehicle-service:
+    needs: vehicle-service
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    concurrency: release-vehicle-service
+    env:
+      APP: vehicle-service
+    steps: *railway-steps
