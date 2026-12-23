@@ -1,4 +1,4 @@
-name: Deploy changed services
+name: CD
 
 on:
   push:
@@ -41,12 +41,12 @@ jobs:
   user-service:
     needs: changes
     if: needs.changes.outputs.user-service == 'true'
-    uses: ./.github/workflows/user-service-ci.yml
+    uses: ./.github/workflows/ci-user-service.yml
 
   vehicle-service:
     needs: changes
     if: needs.changes.outputs.vehicle-service == 'true'
-    uses: ./.github/workflows/vehicle-service-ci.yml
+    uses: ./.github/workflows/ci-vehicle-service.yml
 
   deploy-user-service:
     needs: user-service
