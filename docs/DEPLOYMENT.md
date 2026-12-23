@@ -8,7 +8,7 @@
 
 ## Automatic releases
 
-[Deploy changed services](../.github/workflows/deploy.yml) compares the
+The [CD workflow](../.github/workflows/cd.yml) compares the
 trees before and after each push to `prod`, including multi-commit pushes
 and merges. A new branch uses an empty baseline. Moving a file between
 applications selects both. Root documentation and workflow edits alone
@@ -16,8 +16,8 @@ do not trigger releases.
 
 | Changed directory  | CI workflow                                                | Production target       |
 | ------------------ | ---------------------------------------------------------- | ----------------------- |
-| `user-service/`    | [User API](../.github/workflows/user-service-ci.yml)       | Railway user-service    |
-| `vehicle-service/` | [Vehicle API](../.github/workflows/vehicle-service-ci.yml) | Railway vehicle-service |
+| `user-service/`    | [User API](../.github/workflows/ci-user-service.yml)       | Railway user-service    |
+| `vehicle-service/` | [Vehicle API](../.github/workflows/ci-vehicle-service.yml) | Railway vehicle-service |
 
 Each release job runs directly in the production workflow after its own CI
 passes. Only release jobs have access to the production environment. A failure in one application does not block

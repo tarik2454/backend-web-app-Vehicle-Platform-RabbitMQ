@@ -5,8 +5,8 @@ set -eu
 for app in user-service vehicle-service; do
   # Treat moves between apps as a deletion and an addition.
   if git diff --quiet --no-renames "$@" -- "$app/" .husky/ \
-    scripts/changed-apps.sh ".github/workflows/$app-ci.yml" \
-    .github/workflows/deploy.yml; then
+    scripts/changed-apps.sh ".github/workflows/ci-$app.yml" \
+    .github/workflows/cd.yml; then
     continue
   else
     status=$?
